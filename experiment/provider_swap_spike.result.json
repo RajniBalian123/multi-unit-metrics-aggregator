@@ -1,0 +1,29 @@
+{
+  "status": "pass",
+  "postgres": "PostgreSQL 16.14 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "baseline_usd": 35,
+  "naive_join_usd": 110,
+  "after_explicit_correction_usd": 36,
+  "checks": [
+    "page replay",
+    "typed totals",
+    "unlinked retained",
+    "provider swap unchanged SQL",
+    "dual-provider dedup",
+    "provenance",
+    "conflict rejected",
+    "join fanout detected",
+    "knowledge cutoff",
+    "snapshot immutable",
+    "currency rejected",
+    "missing cost not zero",
+    "empty denominator"
+  ],
+  "limitations": [
+    "synthetic fixtures, not a source-access trial",
+    "no throughput/cost/residency proof",
+    "business-effective membership and production roles not tested",
+    "replacement provider must preserve or explicitly map producer bucket identities",
+    "E7 lifetime-cost window is a review candidate, not a confirmed business definition"
+  ]
+}

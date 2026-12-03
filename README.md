@@ -81,6 +81,30 @@ Recorded run (PostgreSQL 16.14): baseline **$35** per completed issue, naive
 join **$110**, **$36** after an explicit recorded correction — with the approved
 snapshot staying at $35.
 
+## Trust score: worked example
+
+A metric result already carries `quality` (`complete` / `partial` / `unavailable`) and a `coverage` record in `metric.result`. A trust score turns those into one number a reader can compare across runs — it never replaces them. The rule below is a definition candidate, in the same sense as Example B in `docs/design.md`: the weights are a proposal, the inputs are all fields the schema already records.
+
+**Score = freshness (40) + input integrity (40) + sign-off (20), out of 100.**
+
+| Component | What it measures | Points |
+|---|---|---|
+| Freshness | Age of the last successful processing at run time, against the hourly export cadence (design §7: hourly export, loader checks every 5 minutes; all usage visible within one hour is not promised) | ≤ 60 min: 40; 61–120 min: 25; 121–240 min: 10; over 240 min: 0 |
+| Input integrity | Share of landed rows accepted into canonical tables; quarantined rows are disclosed, not hidden | Accepted share × 40 |
+| Sign-off | Where the result sits on the provisional → approved path (`metric.report_snapshot`) | Approved snapshot: 20; reviewed but not yet approved: 10; unreviewed provisional: 0 |
+
+**Worked example — the recorded $35 run.** Two completed issues, $70 linked cohort cost, $5 unlinked usage disclosed in the total.
+
+- **Freshness:** the run started at 09:05; the last successful telemetry processing finished at 08:40, 25 minutes earlier — inside the hourly cadence. **40 / 40.**
+- **Input integrity:** the run's input manifest lists 1,240 landed rows, of which 18 were quarantined as malformed (each with an error code and source reference) and 1,222 accepted. Accepted share is 1,222 / 1,240 = 98.5%, so 0.985 × 40 = 39.4 → **39 / 40.** The 18 quarantined rows stay listed in the coverage record; the score quantifies them instead of hiding them.
+- **Sign-off:** the result is provisional — reviewed by the metric owner but not yet approved as a snapshot. **10 / 20.**
+
+**Total: 40 + 39 + 10 = 89 / 100 — High.** Publishable with the disclosed caveats: provisional status and 18 quarantined rows. Once the snapshot is approved, the same run scores 99 / 100 — and because approved snapshots are immutable, that score is frozen with the run, never recomputed later.
+
+**Bands:** 85–100 High (publish with the disclosed caveats); 60–84 Medium (use with the caveats attached, fix the weakest component before the next run); below 60 Low (do not publish; fix the inputs first).
+
+**Two guardrails.** First, the score never overrides `quality`: if a completed issue has no observed usage, the metric is `unavailable` and no number — and no score — is published at all (experiment check 12). Second, a high score does not excuse a stale definition: the definition and transform versions are pinned in the run record, and a score computed under an old definition version is not comparable to one under a new one.
+
 ## Layout
 
 - `sql/data-contracts.sql` — the typed schema: `ingest`, `canonical`, and
